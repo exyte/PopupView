@@ -107,6 +107,8 @@ public class Popup {
         case leftSlide
         case rightSlide
         case centerScale
+        /// Stays in place and only changes opacity.
+        case fade
         case none
     }
 

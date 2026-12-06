@@ -39,6 +39,7 @@ struct PopupBody<PopupContent: View>: View {
     /// Variables used to control what is animated and what is not
     @State private var actualCurrentOffset = CGPoint.pointFarAwayFromScreen
     @State private var actualScale = 1.0
+    @State private var actualOpacity = 1.0
     @State private var hasBeenInitiallyPositioned = false
     /// Cached copy of the device's safe area, refreshed only from safe callback contexts
     /// (task/orientation change) — never read live from UIKit during body construction,
@@ -84,7 +85,7 @@ struct PopupBody<PopupContent: View>: View {
         if position.isTop {
             return presenterRect.minY - sheetContentRect.minY
             + verticalPadding
-            + (useSafeAreaInset ? ScreenUtils.safeAreaInsets.top : 0)
+            + (useSafeAreaInset ? safeAreaInsets.top : 0)
         }
         if position.isVerticalCenter {
             return 0
@@ -92,7 +93,7 @@ struct PopupBody<PopupContent: View>: View {
         if position.isBottom {
             return presenterRect.maxY - sheetContentRect.maxY
             - verticalPadding
-            - (useSafeAreaInset ? ScreenUtils.safeAreaInsets.bottom : 0)
+            - (useSafeAreaInset ? safeAreaInsets.bottom : 0)
             - (params.useKeyboardSafeArea ? keyboardHeightHelper.keyboardHeight : 0)
         }
 
@@ -104,7 +105,7 @@ struct PopupBody<PopupContent: View>: View {
         if position.isLeading {
             return presenterRect.minX - sheetContentRect.minX
             + horizontalPadding
-            + (useSafeAreaInset ? ScreenUtils.safeAreaInsets.left : 0)
+            + (useSafeAreaInset ? safeAreaInsets.leading : 0)
         }
         if position.isHorizontalCenter {
             return 0
@@ -112,7 +113,7 @@ struct PopupBody<PopupContent: View>: View {
         if position.isTrailing {
             return presenterRect.maxX - sheetContentRect.maxX
             - horizontalPadding
-            - (useSafeAreaInset ? ScreenUtils.safeAreaInsets.right : 0)
+            - (useSafeAreaInset ? safeAreaInsets.trailing : 0)
         }
 
         return 0
@@ -142,8 +143,8 @@ struct PopupBody<PopupContent: View>: View {
             return CGPoint(x: presenterRect.minX - sheetContentRect.maxX, y: displayedOffsetY)
         case .rightSlide:
             return CGPoint(x: presenterRect.maxX - sheetContentRect.minX, y: displayedOffsetY)
-        case .centerScale, .none:
-            return CGPoint(x: 0, y: 0)
+        case .centerScale, .fade, .none:
+            return CGPoint(x: displayedOffsetX, y: displayedOffsetY)
         }
     }
 
@@ -173,6 +174,14 @@ struct PopupBody<PopupContent: View>: View {
     /// Passes the desired scale to actualScale allowing to animate selectively
     private var targetScale: CGFloat {
         shouldShowContent ? displayedScale : hiddenScale
+    }
+
+    // MARK: - Opacity calculations
+
+    /// The opacity when the popup is hidden
+    private var hiddenOpacity: CGFloat {
+        let animation = shouldShowContent ? calculatedAppearFrom : calculatedDisappearTo
+        return animation == .fade ? 0 : 1
     }
 
     // MARK: - Appear position direction calculations
@@ -223,6 +232,7 @@ struct PopupBody<PopupContent: View>: View {
 #endif
             }
             .scaleEffect(actualScale)
+            .opacity(actualOpacity)
             .offset(x: actualCurrentOffset.x, y: actualCurrentOffset.y)
 
             .onChange(of: shouldShowContent) {
@@ -230,6 +240,7 @@ struct PopupBody<PopupContent: View>: View {
                 if !hasBeenInitiallyPositioned {
                     actualCurrentOffset = hiddenOffset
                     actualScale = hiddenScale
+                    actualOpacity = hiddenOpacity
                     hasBeenInitiallyPositioned = true
                 }
 
@@ -289,6 +300,7 @@ struct PopupBody<PopupContent: View>: View {
         withAnimation(params.animation) {
             self.actualCurrentOffset = isDisplayAnimation ? CGPointMake(displayedOffsetX, displayedOffsetY) : hiddenOffset
             self.actualScale = isDisplayAnimation ? displayedScale : hiddenScale
+            self.actualOpacity = isDisplayAnimation ? 1 : hiddenOpacity
         }
     }
 

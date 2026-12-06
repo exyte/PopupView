@@ -83,7 +83,7 @@ class DragToDismissHelper: ObservableObject {
             if translation.width > 0 {
                 return CGSize(width: translation.width, height: 0)
             }
-        case .centerScale, .none:
+        case .centerScale, .fade, .none:
             return .zero
         }
         return .zero
@@ -118,7 +118,7 @@ class DragToDismissHelper: ObservableObject {
             if dragTranslation.width > referenceX {
                 shouldDismiss = true
             }
-        case .centerScale, .none:
+        case .centerScale, .fade, .none:
             break
         }
 
