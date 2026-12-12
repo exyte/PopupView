@@ -22,13 +22,17 @@ class DragToDismissHelper: ObservableObject {
     var appearFrom: Popup.AppearAnimation
     var shouldDismiss: ()->()
 
+    private var isGestureInProgress = false
+
     var dragGesture: some Gesture {
         SimpleDragGesture { isDragging in
+            self.isGestureInProgress = isDragging
             self.isDragging = isDragging
             if !isDragging {
                 self.onDragEnded()
             }
         } onTranslationChanged: {
+            guard self.isGestureInProgress else { return }
             self.dragTranslation = self.limitToDismissDirection($0)
         }
     }
