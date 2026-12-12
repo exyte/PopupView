@@ -269,14 +269,19 @@ struct PopupBody<PopupContent: View>: View {
 
             .task {
                 refreshSafeAreaInsets()
+                let actualCurrentOffset = $actualCurrentOffset
+                let dismissCallback = dismissCallback
                 dragToDismissManager.configure(
                     sheetContentRect: $sheetContentRect,
                     isDragging: $isDragging,
                     timeToHide: $timeToHide,
                     params: params,
                     appearFrom: calculatedAppearFrom,
-                    shouldDismiss: {
-                        consolidateDragOffset(dragToDismissManager.dragTranslation)
+                    shouldDismiss: { [weak dragToDismissManager] in
+                        guard let dragToDismissManager else { return }
+                        let translation = dragToDismissManager.dragTranslation
+                        actualCurrentOffset.wrappedValue.x += translation.width
+                        actualCurrentOffset.wrappedValue.y += translation.height
                         dragToDismissManager.resetDragTranslation()
                         dismissCallback(.drag)
                     }
